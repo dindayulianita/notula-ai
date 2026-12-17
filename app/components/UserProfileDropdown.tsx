@@ -1,0 +1,233 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { ChevronDown, LogOut, User, Building2 } from "lucide-react";
+import Image from "next/image";
+import { useAuth } from "@/app/components/AuthProvider";
+import { useToast } from "@/app/components/Toast";
+
+export interface UserProfileDropdownProps {
+  className?: string;
+}
+
+/**
+ * Tombol profil user interaktif dengan dropdown menu.
+ * - Avatar inisial nama atau foto profil
+ * - Nama user & role/jabatan
+ * - Chevron-down berputar saat dropdown terbuka
+ * - Dropdown melayang dengan info user, divider, menu, dan tombol Logout
+ * - Click outside & Escape untuk menutup dropdown
+ * - Konfirmasi Logout via modal
+ * - Mendukung Light & Dark Mode, responsif mobile
+ */
+export function UserProfileDropdown({ className }: UserProfileDropdownProps) {
+  const { user, logout } = useAuth();
+  const { showToast } = useToast();
+
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+
+  // Tutup dropdown saat tekan Escape
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && dropdownOpen) {
+        setDropdownOpen(false);
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [dropdownOpen]);
+
+  const handleLogoutClick = () => {
+    setDropdownOpen(false);
+    setLogoutConfirmOpen(true);
+  };
+
+  const handleConfirmLogout = () => {
+    setLogoutConfirmOpen(false);
+    showToast({
+      type: "info",
+      title: "Keluar",
+      message: "Anda telah keluar dari sistem.",
+      duration: 3000,
+    });
+    setTimeout(() => {
+      logout();
+    }, 800);
+  };
+
+  const initials = user?.name
+    .split(" ")
+    .map((n) => n[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 2);
+
+  const renderAvatar = (size: "sm" | "lg" = "sm") => {
+    const cls =
+      size === "lg"
+        ? "w-10 h-10"
+        : "w-8 h-8";
+    if (user?.avatarUrl) {
+      return (
+        <Image
+          src={user.avatarUrl}
+          alt={user.name}
+          className={`${cls} rounded-full object-cover shrink-0`}
+          width={size === "lg" ? 40 : 32}
+          height={size === "lg" ? 40 : 32}
+          priority
+        />
+      );
+    }
+    return (
+      <div
+        className={`${cls} rounded-full overflow-hidden border border-white/40 flex items-center justify-center shrink-0 bg-primary text-primary-foreground font-medium text-sm`}
+      >
+        {initials}
+      </div>
+    );
+  };
+
+  return (
+    <div className="relative inline-block">
+      {/* Tombol Profil User */}
+      <button
+        onClick={() => setDropdownOpen((prev) => !prev)}
+        aria-expanded={dropdownOpen}
+        aria-label="Menu profil user"
+        className={`flex items-center gap-2 bg-card border border-border rounded-full pl-1 pr-3 py-1 transition-all duration-200 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-95 cursor-pointer ${className || ""}`}
+      >
+        {renderAvatar("sm")}
+        <div className="hidden sm:flex flex-col items-start">
+          <span className="text-[12px] font-semibold text-foreground leading-none">
+            {user?.name}
+          </span>
+          <span className="text-[10px] text-muted-foreground leading-none truncate max-w-[120px]">
+            {user?.role}
+          </span>
+        </div>
+        <ChevronDown
+          className={`w-4 h-4 text-muted-foreground transition-transform duration-200 ${
+            dropdownOpen ? "rotate-180" : ""
+          }`}
+          aria-hidden="true"
+        />
+      </button>
+
+      {/* Dropdown Menu */}
+      {dropdownOpen && (
+        <div className="absolute right-0 mt-2 w-56 bg-card border border-border rounded-xl shadow-2xl z-50 transition-all duration-200 animate-fade-in">
+          {/* Info User */}
+          <div className="p-4 border-b border-border">
+            <div className="flex items-center gap-3 mb-2">
+              {renderAvatar("lg")}
+              <div className="flex flex-col">
+                <span className="text-sm font-semibold text-foreground">
+                  {user?.name}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  {user?.email}
+                </span>
+              </div>
+            </div>
+            <p className="text-[11px] text-muted-foreground font-medium">
+              {user?.unit}
+            </p>
+          </div>
+
+          {/* Menu Item: Profil */}
+          <button
+            onClick={() => {
+              setDropdownOpen(false);
+              showToast({
+                type: "info",
+                title: "Profil",
+                message: "Halaman profil akan segera tersedia.",
+                duration: 2500,
+              });
+            }}
+            className="flex items-center gap-3 w-full px-4 py-3 text-sm text-foreground hover:bg-accent hover:text-accent-foreground transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-95"
+          >
+            <User className="w-4 h-4 text-muted-foreground" />
+            <span>Profil Saya</span>
+          </button>
+
+          {/* Menu Item: Pengaturan */}
+          <button
+            onClick={() => {
+              setDropdownOpen(false);
+              showToast({
+                type: "info",
+                title: "Pengaturan",
+                message: "Halaman pengaturan akan segera tersedia.",
+                duration: 2500,
+              });
+            }}
+            className="flex items-center gap-3 w-full px-4 py-3 text-sm text-foreground hover:bg-accent hover:text-accent-foreground transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-95"
+          >
+            <Building2 className="w-4 h-4 text-muted-foreground" />
+            <span>Pengaturan Akun</span>
+          </button>
+
+          {/* Divider */}
+          <div className="h-px bg-border my-1" />
+
+          {/* Menu Item: Logout (gaya khusus) */}
+          <button
+            onClick={handleLogoutClick}
+            className="flex items-center gap-3 w-full px-4 py-3 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 hover:text-red-700 dark:hover:text-red-300 transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-red-500/20 active:scale-95"
+          >
+            <LogOut className="w-4 h-4" />
+            <span>Keluar (Logout)</span>
+          </button>
+        </div>
+      )}
+
+      {/* Modal Konfirmasi Logout */}
+      {logoutConfirmOpen && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center">
+          {/* Backdrop */}
+          <div
+            className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity"
+            onClick={() => setLogoutConfirmOpen(false)}
+          />
+          {/* Kotak Konfirmasi */}
+          <div
+            className="bg-card border border-border rounded-2xl shadow-2xl w-full max-w-md p-6 mx-4 transition-all duration-200"
+          >
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-8 h-8 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center text-red-600 dark:text-red-400">
+                <LogOut className="w-4 h-4" />
+              </div>
+              <h3 className="text-lg font-semibold text-foreground">
+                Konfirmasi Keluar
+              </h3>
+            </div>
+            <p className="text-sm text-muted-foreground mb-6 leading-relaxed">
+              Apakah Anda yakin ingin keluar dari sistem? Sesi Anda akan
+              ditutup dan Anda akan diarahkan kembali ke halaman login.
+            </p>
+            <div className="flex items-center justify-end gap-3">
+              <button
+                onClick={() => setLogoutConfirmOpen(false)}
+                className="px-4 py-2 rounded-lg text-sm font-medium text-foreground hover:bg-accent transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-95 cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                onClick={handleConfirmLogout}
+                className="px-4 py-2 rounded-lg text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 hover:text-red-700 dark:hover:text-red-300 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-red-500/20 active:scale-95 cursor-pointer"
+              >
+                Ya, Keluar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

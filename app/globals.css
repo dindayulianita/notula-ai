@@ -1,26 +1,218 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Identitas Korporat Kementerian Kelautan dan Perikanan (KKP) */
+  --background: #f1f5f9;
+  --foreground: #0f294a;
+  --card: #ffffff;
+  --card-foreground: #0f294a;
+  --surface: #ffffff;
+  --surface-foreground: #0f294a;
+  --primary: #0f294a;
+  --primary-foreground: #ffffff;
+  --primary-light: #1e3a8a;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f294a;
+  --muted: #e2e8f0;
+  --muted-foreground: #64748b;
+  --accent: #0284c7;
+  --accent-foreground: #ffffff;
+  --destructive: #b91c1c;
+  --destructive-foreground: #ffffff;
+  --border: #e2e8f0;
+  --input: #e2e8f0;
+  --ring: #0284c7;
+  --radius: 0.75rem;
+
+  /* Status warna */
+  --status-draft: #f59e0b;
+  --status-draft-foreground: #ffffff;
+  --status-final: #10b981;
+  --status-final-foreground: #ffffff;
+  --status-high: #ef4444;
+  --status-medium: #f59e0b;
+  --status-low: #10b981;
+}
+
+.dark {
+  /* Slate/navy gelap — hindari #000000 agar kontras tetap nyaman dibaca */
+  --background: #0f172a;
+  --foreground: #f8fafc;
+  --card: #1e293b;
+  --card-foreground: #f8fafc;
+  --surface: #1e293b;
+  --surface-foreground: #f8fafc;
+  --primary: #0284c7;
+  --primary-foreground: #ffffff;
+  --primary-light: #0ea5e9;
+  --secondary: #334155;
+  --secondary-foreground: #f8fafc;
+  --muted: #334155;
+  --muted-foreground: #94a3b8;
+  --accent: #0284c7;
+  --accent-foreground: #ffffff;
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --border: #334155;
+  --input: #334155;
+  --ring: #0284c7;
+
+  /* Status warna dark mode */
+  --status-draft: #fbbf24;
+  --status-draft-foreground: #0f294a;
+  --status-final: #34d399;
+  --status-final-foreground: #0f294a;
+  --status-high: #f87171;
+  --status-medium: #fbbf24;
+  --status-low: #34d399;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-surface: var(--surface);
+  --color-surface-foreground: var(--surface-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-light: var(--primary-light);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius: var(--radius);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+}
+
+/* Animasi toast */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.4s ease-out forwards;
+}
+
+/* Scrollbar halus dan netra untuk kedua mode */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted-foreground);
+}
+
+/* Watermark DRAFT diagonal */
+.watermark-draft {
+  position: relative;
+  overflow: hidden;
+}
+.watermark-draft::before {
+  content: "DRAFT";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 200%;
+  height: 200%;
+  font-size: 120px;
+  font-weight: 900;
+  color: rgba(15, 41, 74, 0.06);
+  transform: translate(-50%, -50%) rotate(-45deg);
+  pointer-events: none;
+  z-index: 0;
+  white-space: nowrap;
+}
+.dark .watermark-draft::before {
+  color: rgba(15, 41, 74, 0.15);
+}
+
+/* CSS Print A4 Portrait (Puppeteer-Ready) */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  /* Sembunyikan sidebar dan kontrol interaktif saat cetak */
+  aside,
+  .sticky-navbar,
+  .floating-action-bar,
+  .mobile-sidebar,
+  .theme-toggle,
+  button,
+  .no-print-interactive {
+    display: none !important;
+  }
+
+  /* Tampilkan semua konten (tidak hanya section aktif) saat print preview */
+  section {
+    display: block !important;
+    visibility: visible !important;
+  }
+
+  @page {
+    size: A4 portrait;
+    margin: 20mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f294a !important;
+    font-family: Arial, Helvetica, sans-serif !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Page break sebelum setiap section setelah Sampul */
+  section#print-page-break,
+  .print-page-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* Setiap section (kecuali sampul) dimulai di halaman baru */
+  section:not(#sec-sampul) {
+    break-before: page;
+    page-break-before: always;
+  }
+
+  #sec-sampul {
+    break-before: auto;
+    page-break-before: auto;
+  }
+
+  .print-watermark-draft::before {
+    color: rgba(15, 41, 74, 0.08) !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 }
