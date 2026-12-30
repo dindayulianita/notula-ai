@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   /* Identitas Korporat Kementerian Kelautan dan Perikanan (KKP) */
   --background: #f1f5f9;

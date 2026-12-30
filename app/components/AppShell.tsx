@@ -2,21 +2,25 @@
 
 import type { ReactNode } from "react";
 import { Suspense } from "react";
+import { usePathname } from "next/navigation";
 import { Navbar } from "@/app/components/Navbar";
-import { useAuth } from "@/app/components/AuthProvider";
 
 export function AppShell({ children }: { children: ReactNode }) {
-  // ClassName statis untuk menghindari hydration mismatch.
-  // Sidebar (lg:pl-64) ditampilkan selalu pada layar lebar,
-  // hanya visibilitas kontennya yang mengikuti autentikasi.
-  const className = "flex-1 lg:pl-64";
+  return (
+    <Suspense fallback={<div className="min-h-screen" />}>
+      <AppShellContent>{children}</AppShellContent>
+    </Suspense>
+  );
+}
+
+function AppShellContent({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const isLoginPage = pathname === "/login";
 
   return (
     <>
-      <Suspense fallback={<div className="h-[72px] w-full" />}>
-        <Navbar />
-      </Suspense>
-      <div className={className}>
+      {!isLoginPage && <Navbar />}
+      <div className={isLoginPage ? "flex-1" : "flex-1 lg:pl-64"}>
         {children}
       </div>
     </>

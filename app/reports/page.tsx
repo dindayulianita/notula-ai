@@ -15,6 +15,7 @@ import {
   Folder as FolderIcon,
 } from "lucide-react";
 import { useAuth } from "@/app/components/AuthProvider";
+import { useRouter } from "next/navigation";
 
 /* ========================= TIPE DATA ========================= */
 
@@ -112,6 +113,7 @@ function SidebarLink({
 
 export default function ReportsPage() {
   const { user } = useAuth();
+  const router = useRouter();
 
   // State: section aktif dan toggle lampiran
   const [activeSection, setActiveSection] = useState<string>("sampul");
@@ -147,20 +149,7 @@ export default function ReportsPage() {
             Silakan login untuk mengakses halaman laporan.
           </p>
           <button
-            onClick={() => {
-              const defaultUser = {
-                id: "1",
-                name: "Dinda Yulianita",
-                email: "dinda.yulianita@kkp.go.id",
-                role: "ADMIN",
-                unit: "Divisi IT Biro Perencanaan",
-              };
-              localStorage.setItem(
-                "notula_auth_session",
-                JSON.stringify(defaultUser)
-              );
-              window.location.reload();
-            }}
+            onClick={() => router.push("/login")}
             className="w-full flex items-center justify-center gap-2 bg-primary text-primary-foreground font-medium px-5 py-3 rounded-xl hover:bg-primary/90 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-95 cursor-pointer"
           >
             <BarChart3 className="w-4 h-4" />

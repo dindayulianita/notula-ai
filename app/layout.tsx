@@ -27,6 +27,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       className="h-full antialiased"
+      suppressHydrationWarning
     >
       <head>
         {/* Skrip inisialisasi tema berjalan SEBELUM React hydrasi untuk mencegah flashing/flicker saat reload */}

@@ -66,10 +66,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [updateHtmlClass]);
 
   const toggleTheme = useCallback(() => {
-    const next = theme === "light" ? "dark" : "light";
+    const next = resolvedTheme === "light" ? "dark" : "light";
     syncTheme(next);
     setThemeState(next);
-  }, [theme, syncTheme]);
+  }, [resolvedTheme, syncTheme]);
 
   const setTheme = useCallback((nextTheme: Theme) => {
     syncTheme(nextTheme);
@@ -85,7 +85,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setThemeState(initialTheme);
       syncTheme(initialTheme);
     } catch {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setThemeState("system");
       syncTheme("system");
     }

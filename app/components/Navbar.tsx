@@ -14,8 +14,8 @@ import {
 } from "lucide-react";
 import { ThemeToggle } from "@/app/components/ThemeToggle";
 import { UserProfileDropdown } from "@/app/components/UserProfileDropdown";
-import { ToastContainer } from "@/app/components/Toast";
 import { useAuth } from "@/app/components/AuthProvider";
+import { USER_ROLE_NAV_ACCESS } from "@/lib/auth";
 
 /**
  * Navbar utama NotulaAI.
@@ -40,6 +40,11 @@ export function Navbar() {
     { href: "/reports", label: "Laporan", icon: List },
     { href: "/action-items", label: "Tindak Lanjut", icon: CheckCircle2 },
   ];
+  const visibleNavItems = user
+    ? navItems.filter((item) =>
+        USER_ROLE_NAV_ACCESS[user.role].includes(item.href)
+      )
+    : [];
 
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
@@ -102,7 +107,7 @@ export function Navbar() {
         className="fixed bottom-0 left-0 top-[72px] z-30 hidden w-64 flex-col border-r border-border bg-card lg:flex"
       >
         <nav className="space-y-1 p-4">
-          {navItems.map((item) => {
+          {visibleNavItems.map((item) => {
             const active = isActive(item.href);
             const Icon = item.icon;
             return (
@@ -147,7 +152,7 @@ export function Navbar() {
             </button>
           </div>
           <nav className="p-4 space-y-1">
-            {navItems.map((item) => {
+            {visibleNavItems.map((item) => {
               const active = isActive(item.href);
               const Icon = item.icon;
               return (
@@ -176,9 +181,6 @@ export function Navbar() {
           </div>
         </div>
       )}
-
-      {/* ================= TOAST CONTAINER ================= */}
-      <ToastContainer />
     </>
   );
 }

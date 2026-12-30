@@ -6,17 +6,17 @@ import React, {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
+import { USER_ROLE_LABELS, type UserRole } from "@/lib/auth";
 
 export interface User {
   id: string;
   name: string;
   email: string;
-  role: string;
+  role: UserRole;
   unit: string;
   avatarUrl?: string;
 }
@@ -24,7 +24,8 @@ export interface User {
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
-  login: (user: User) => void;
+  login: (user: User, rememberMe?: boolean) => void;
+  updateProfile: (user: User) => void;
   logout: () => void;
 }
 
@@ -32,75 +33,74 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const STORAGE_KEY = "notula_auth_session";
 
-const DEFAULT_USER: User = {
-  id: "1",
-  name: "Dinda Yulianita",
-  email: "dinda.yulianita@kkp.go.id",
-  role: "Administrator",
-  unit: "Divisi IT Biro Perencanaan",
-  avatarUrl: undefined,
-};
+function isUser(value: unknown): value is User {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Record<string, unknown>;
 
-/**
- * Mengelola sesi autentikasi user dengan localStorage.
- *
- * Pendekatan yang aman untuk hydration:
- * - `user` diinisialisasi sebagai `null` pada server DAN client (tidak membaca
- *   localStorage di lazy initializer, sehingga HTML awal identik antara server & client).
- * - `mountedRef` menandai apakah React sudah montasi di sisi klien.
- * - `useEffect` hanya digunakan untuk membaca localStorage setelah montasi
- *   dan sinkronisasi ke localStorage saat user berubah.
- */
+  return (
+    typeof candidate.id === "string" &&
+    typeof candidate.name === "string" &&
+    typeof candidate.email === "string" &&
+    typeof candidate.unit === "string" &&
+    typeof candidate.role === "string" &&
+    Object.prototype.hasOwnProperty.call(USER_ROLE_LABELS, candidate.role)
+  );
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  // Nilai awal identik untuk server & client: null
   const [user, setUser] = useState<User | null>(null);
-  const mountedRef = useRef(false);
+  const router = useRouter();
 
-  // Setelah montasi: baca localStorage sekali, lalu sinkronisasi saat user berubah
   useEffect(() => {
-    mountedRef.current = true;
-
-    // Baca sesi dari localStorage hanya pada klien setelah montasi
     try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
+      const stored =
+        localStorage.getItem(STORAGE_KEY) ??
+        sessionStorage.getItem(STORAGE_KEY);
+
+      if (!stored) return;
+
+      const parsed: unknown = JSON.parse(stored);
+      if (isUser(parsed)) {
         // eslint-disable-next-line react-hooks/set-state-in-effect
-        setUser(JSON.parse(stored) as User);
+        setUser(parsed);
       } else {
-        // Sesi default untuk demonstrasi
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_USER));
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setUser(DEFAULT_USER);
+        localStorage.removeItem(STORAGE_KEY);
+        sessionStorage.removeItem(STORAGE_KEY);
       }
     } catch {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setUser(null);
+      localStorage.removeItem(STORAGE_KEY);
+      sessionStorage.removeItem(STORAGE_KEY);
     }
   }, []);
 
-  // Sinkronisasi user ke localStorage saat berubah (hanya setelah montasi)
-  useEffect(() => {
-    if (!mountedRef.current) return;
-    try {
-      if (user) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
-      } else {
-        localStorage.removeItem(STORAGE_KEY);
-      }
-    } catch {
-      // abaikan
+  const login = useCallback((nextUser: User, rememberMe = true) => {
+    if (rememberMe) {
+      sessionStorage.removeItem(STORAGE_KEY);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(nextUser));
+    } else {
+      localStorage.removeItem(STORAGE_KEY);
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(nextUser));
     }
-  }, [user]);
+    setUser(nextUser);
+  }, []);
 
-  const router = useRouter();
-
-  const login = useCallback((nextUser: User) => {
+  const updateProfile = useCallback((nextUser: User) => {
+    const storedUser = JSON.stringify(nextUser);
+    if (localStorage.getItem(STORAGE_KEY) !== null) {
+      localStorage.setItem(STORAGE_KEY, storedUser);
+    } else if (sessionStorage.getItem(STORAGE_KEY) !== null) {
+      sessionStorage.setItem(STORAGE_KEY, storedUser);
+    } else {
+      throw new Error("Sesi pengguna tidak ditemukan.");
+    }
     setUser(nextUser);
   }, []);
 
   const logout = useCallback(() => {
+    localStorage.removeItem(STORAGE_KEY);
+    sessionStorage.removeItem(STORAGE_KEY);
     setUser(null);
-    router.push("/login");
+    router.replace("/login");
   }, [router]);
 
   const value = useMemo(
@@ -108,9 +108,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       isAuthenticated: !!user,
       login,
+      updateProfile,
       logout,
     }),
-    [user, login, logout]
+    [user, login, updateProfile, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

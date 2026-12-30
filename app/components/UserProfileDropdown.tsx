@@ -1,9 +1,18 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { ChevronDown, LogOut, User, Building2 } from "lucide-react";
+import React, { useEffect, useState, type FormEvent } from "react";
+import {
+  Building2,
+  ChevronDown,
+  LogOut,
+  PencilLine,
+  Save,
+  User,
+  X,
+} from "lucide-react";
 import Image from "next/image";
 import { useAuth } from "@/app/components/AuthProvider";
+import { USER_ROLE_LABELS } from "@/lib/auth";
 import { useToast } from "@/app/components/Toast";
 
 export interface UserProfileDropdownProps {
@@ -21,16 +30,24 @@ export interface UserProfileDropdownProps {
  * - Mendukung Light & Dark Mode, responsif mobile
  */
 export function UserProfileDropdown({ className }: UserProfileDropdownProps) {
-  const { user, logout } = useAuth();
+  const { user, logout, updateProfile } = useAuth();
   const { showToast } = useToast();
 
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const [profileName, setProfileName] = useState("");
+  const [profileEmail, setProfileEmail] = useState("");
+  const [profileUnit, setProfileUnit] = useState("");
+  const [profileError, setProfileError] = useState("");
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
-  // Tutup dropdown saat tekan Escape
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && dropdownOpen) {
+      if (event.key !== "Escape") return;
+      if (profileOpen) {
+        setProfileOpen(false);
+      } else if (dropdownOpen) {
         setDropdownOpen(false);
       }
     };
@@ -39,7 +56,64 @@ export function UserProfileDropdown({ className }: UserProfileDropdownProps) {
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [dropdownOpen]);
+  }, [dropdownOpen, profileOpen]);
+
+  const handleOpenProfile = () => {
+    if (!user) return;
+    setProfileName(user.name);
+    setProfileEmail(user.email);
+    setProfileUnit(user.unit);
+    setProfileError("");
+    setIsEditingProfile(true);
+    setDropdownOpen(false);
+    setProfileOpen(true);
+  };
+
+  const handleCancelProfileEdit = () => {
+    if (user) {
+      setProfileName(user.name);
+      setProfileEmail(user.email);
+      setProfileUnit(user.unit);
+    }
+    setProfileError("");
+    setIsEditingProfile(false);
+  };
+
+  const handleProfileSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!user) return;
+
+    const name = profileName.trim();
+    const email = profileEmail.trim().toLowerCase();
+    const unit = profileUnit.trim();
+
+    if (!name) {
+      setProfileError("Nama wajib diisi.");
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setProfileError("Masukkan alamat email dengan format yang valid.");
+      return;
+    }
+    if (!unit) {
+      setProfileError("Unit atau divisi wajib diisi.");
+      return;
+    }
+
+    try {
+      updateProfile({ ...user, name, email, unit });
+      setIsEditingProfile(false);
+      setProfileError("");
+      showToast({
+        type: "success",
+        title: "Profil diperbarui",
+        message: "Perubahan profil berhasil disimpan.",
+        duration: 3000,
+      });
+    } catch {
+      setProfileError("Profil gagal disimpan. Silakan coba lagi.");
+    }
+  };
 
   const handleLogoutClick = () => {
     setDropdownOpen(false);
@@ -107,7 +181,7 @@ export function UserProfileDropdown({ className }: UserProfileDropdownProps) {
             {user?.name}
           </span>
           <span className="text-[10px] text-muted-foreground leading-none truncate max-w-[120px]">
-            {user?.role}
+            {user ? USER_ROLE_LABELS[user.role] : ""}
           </span>
         </div>
         <ChevronDown
@@ -132,6 +206,11 @@ export function UserProfileDropdown({ className }: UserProfileDropdownProps) {
                 <span className="text-xs text-muted-foreground">
                   {user?.email}
                 </span>
+                {user && (
+                  <span className="mt-1 text-xs font-medium text-primary">
+                    {USER_ROLE_LABELS[user.role]}
+                  </span>
+                )}
               </div>
             </div>
             <p className="text-[11px] text-muted-foreground font-medium">
@@ -141,15 +220,7 @@ export function UserProfileDropdown({ className }: UserProfileDropdownProps) {
 
           {/* Menu Item: Profil */}
           <button
-            onClick={() => {
-              setDropdownOpen(false);
-              showToast({
-                type: "info",
-                title: "Profil",
-                message: "Halaman profil akan segera tersedia.",
-                duration: 2500,
-              });
-            }}
+            onClick={handleOpenProfile}
             className="flex items-center gap-3 w-full px-4 py-3 text-sm text-foreground hover:bg-accent hover:text-accent-foreground transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-95"
           >
             <User className="w-4 h-4 text-muted-foreground" />
@@ -187,17 +258,201 @@ export function UserProfileDropdown({ className }: UserProfileDropdownProps) {
         </div>
       )}
 
+      {profileOpen && user && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+          <div
+            className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
+            aria-hidden="true"
+            onClick={() => setProfileOpen(false)}
+          />
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="profile-dialog-title"
+            className="relative z-10 w-full max-w-lg rounded-2xl border border-border bg-card p-6 text-foreground shadow-2xl sm:p-8"
+          >
+            <div className="mb-6 flex items-start justify-between gap-4">
+              <div className="flex items-center gap-4">
+                {renderAvatar("lg")}
+                <div>
+                  <h2
+                    id="profile-dialog-title"
+                    className="text-xl font-bold"
+                  >
+                    Profil Saya
+                  </h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Informasi akun yang sedang digunakan.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                autoFocus
+                onClick={() => setProfileOpen(false)}
+                aria-label="Tutup profil"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            {isEditingProfile ? (
+              <form onSubmit={handleProfileSubmit} className="space-y-4">
+                <div>
+                  <label
+                    htmlFor="profile-name"
+                    className="mb-1.5 block text-sm font-medium"
+                  >
+                    Nama
+                  </label>
+                  <input
+                    id="profile-name"
+                    type="text"
+                    required
+                    maxLength={100}
+                    value={profileName}
+                    onChange={(event) => setProfileName(event.target.value)}
+                    className="w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-ring/20"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="profile-email"
+                    className="mb-1.5 block text-sm font-medium"
+                  >
+                    Email
+                  </label>
+                  <input
+                    id="profile-email"
+                    type="email"
+                    required
+                    maxLength={254}
+                    value={profileEmail}
+                    onChange={(event) => setProfileEmail(event.target.value)}
+                    className="w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-ring/20"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="profile-unit"
+                    className="mb-1.5 block text-sm font-medium"
+                  >
+                    Unit / Divisi
+                  </label>
+                  <input
+                    id="profile-unit"
+                    type="text"
+                    required
+                    maxLength={120}
+                    value={profileUnit}
+                    onChange={(event) => setProfileUnit(event.target.value)}
+                    className="w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-ring/20"
+                  />
+                </div>
+                <div className="rounded-lg border border-border bg-background px-3 py-2.5">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    Peran (tidak dapat diubah)
+                  </p>
+                  <p className="mt-1 text-sm font-semibold">
+                    {USER_ROLE_LABELS[user.role]}
+                  </p>
+                </div>
+                {profileError && (
+                  <p
+                    role="alert"
+                    className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-300"
+                  >
+                    {profileError}
+                  </p>
+                )}
+                <div className="flex justify-end gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={handleCancelProfileEdit}
+                    className="rounded-lg px-4 py-2 text-sm font-medium text-foreground transition hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  >
+                    <Save className="h-4 w-4" aria-hidden="true" />
+                    Simpan
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <>
+                <dl className="space-y-3">
+                  <div className="rounded-xl border border-border bg-background p-4">
+                    <dt className="text-xs font-medium text-muted-foreground">
+                      Nama
+                    </dt>
+                    <dd className="mt-1 text-sm font-semibold">{user.name}</dd>
+                  </div>
+                  <div className="rounded-xl border border-border bg-background p-4">
+                    <dt className="text-xs font-medium text-muted-foreground">
+                      Email
+                    </dt>
+                    <dd className="mt-1 break-all text-sm font-semibold">
+                      {user.email}
+                    </dd>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="rounded-xl border border-border bg-background p-4">
+                      <dt className="text-xs font-medium text-muted-foreground">
+                        Peran
+                      </dt>
+                      <dd className="mt-1 text-sm font-semibold">
+                        {USER_ROLE_LABELS[user.role]}
+                      </dd>
+                    </div>
+                    <div className="rounded-xl border border-border bg-background p-4">
+                      <dt className="text-xs font-medium text-muted-foreground">
+                        Unit / Divisi
+                      </dt>
+                      <dd className="mt-1 text-sm font-semibold">
+                        {user.unit}
+                      </dd>
+                    </div>
+                  </div>
+                </dl>
+                <div className="mt-6 flex justify-end gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setProfileOpen(false)}
+                    className="rounded-lg px-4 py-2 text-sm font-medium text-foreground transition hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    Tutup
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingProfile(true)}
+                    className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  >
+                    <PencilLine className="h-4 w-4" aria-hidden="true" />
+                    Edit Profil
+                  </button>
+                </div>
+              </>
+            )}
+          </section>
+        </div>
+      )}
+
       {/* Modal Konfirmasi Logout */}
       {logoutConfirmOpen && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center">
           {/* Backdrop */}
           <div
-            className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity"
+            className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity"
             onClick={() => setLogoutConfirmOpen(false)}
           />
           {/* Kotak Konfirmasi */}
           <div
-            className="bg-card border border-border rounded-2xl shadow-2xl w-full max-w-md p-6 mx-4 transition-all duration-200"
+            className="relative z-10 bg-card border border-border rounded-2xl shadow-2xl w-full max-w-md p-6 mx-4 transition-all duration-200"
           >
             <div className="flex items-center gap-3 mb-4">
               <div className="w-8 h-8 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center text-red-600 dark:text-red-400">
