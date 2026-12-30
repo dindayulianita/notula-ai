@@ -21,6 +21,7 @@ import {
   X,
   Plus,
   Building2 as Building2Icon,
+  Calendar as CalendarIcon,
 } from "lucide-react";
 import { useToast } from "@/app/components/Toast";
 import { useAuth } from "@/app/components/AuthProvider";
@@ -113,6 +114,14 @@ const STEP_LABELS: Record<ProcessStatus, string> = {
   FAILED: "Gagal",
 };
 
+const STEP_ICONS: Record<ProcessStatus, React.ReactNode> = {
+  QUEUED: <Clock className="w-4 h-4" />,
+  PARSING: <FileText className="w-4 h-4" />,
+  ANALYZING: <Target className="w-4 h-4" />,
+  COMPLETED: <CheckCircle2 className="w-4 h-4" />,
+  FAILED: <AlertCircle className="w-4 h-4" />,
+};
+
 /* ========================= DATA MOCK ========================= */
 
 const MOCK_DOCUMENT: DocumentSource = {
@@ -123,7 +132,12 @@ const MOCK_DOCUMENT: DocumentSource = {
   pemimpin_rapat: "Bpk. Andi Saputra",
   notulis: "Ibu. Siti Rahayu",
   lokasi: "Ruang Rapat Gedung Utama Lantai 3",
-  peserta: ["Bpk. Andi Saputra", "Ibu. Siti Rahayu", "Bpk. Rudi Hartono", "Ibu. Maya Dewi"],
+  peserta: [
+    "Bpk. Andi Saputra",
+    "Ibu. Siti Rahayu",
+    "Bpk. Rudi Hartono",
+    "Ibu. Maya Dewi",
+  ],
   content: `# Rapat Koordinasi Teknis Divisi IT
 
 ## Ringkasan Eksekutif
@@ -177,6 +191,12 @@ const MOCK_ANALYSIS: DocumentAnalysis = {
       text: "Dialokasikan budget tambahan untuk pemeliharaan server.",
       source_ref: "Baris 16-18",
       confidence: 0.88,
+    },
+    {
+      id: "k3",
+      text: "Pembentukan tim keamanan siber divisi.",
+      source_ref: "Baris 22-25",
+      confidence: 0.45,
     },
   ],
   action_items: [
@@ -238,12 +258,7 @@ function StepIndicator({
         ) : isActive ? (
           <Loader2 className="w-5 h-5 animate-spin" />
         ) : (
-          <>
-            {step === "QUEUED" && <Clock className="w-4 h-4" />}
-            {step === "PARSING" && <FileText className="w-4 h-4" />}
-            {step === "ANALYZING" && <Target className="w-4 h-4" />}
-            {step === "FAILED" && <AlertCircle className="w-4 h-4" />}
-          </>
+          STEP_ICONS[step]
         )}
       </div>
       <span className={`text-[11px] font-medium uppercase tracking-tighter ${
@@ -315,13 +330,11 @@ export default function DocumentDetailPage({
   const [formActionItems, setFormActionItems] = useState<ActionItem[]>([]);
   const [formIsuRisiko, setFormIsuRisiko] = useState<IssueRisk[]>([]);
 
-  // Ambil parameter ID dari URL (next.js static param)
   const documentId = params.id;
 
-  // Inisialisasi data (simulasi fetch API)
+  // Inisialisasi data
   useEffect(() => {
     const timer = setTimeout(() => {
-      setIsLoading(true);
       setDocumentData(MOCK_DOCUMENT);
       setAnalysis(MOCK_ANALYSIS);
       setFormRingkasan(MOCK_ANALYSIS.ringkasan_singkat ?? "");
@@ -508,11 +521,11 @@ export default function DocumentDetailPage({
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground font-sans">
       {/* ================= HEADER HALAMAN ================= */}
-      <header className="no-print sticky top-0 z-40 h-[72px] bg-surface border-b border-border px-4 md:px-6 flex items-center justify-between transition-colors duration-200">
+      <header className="sticky top-0 z-40 h-[72px] bg-surface border-b border-border px-4 md:px-6 flex items-center justify-between transition-colors duration-200">
         <div className="flex items-center gap-4">
           <button
-            onClick={() => router.push("/")}
-            aria-label="Kembali ke Beranda"
+            onClick={() => router.push("/documents")}
+            aria-label="Kembali ke Daftar Dokumen"
             className="p-2 rounded-lg bg-card border border-border text-foreground hover:bg-accent transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
           >
             <ChevronRight className="w-5 h-5 rotate-180" />
@@ -522,7 +535,7 @@ export default function DocumentDetailPage({
               Detail Dokumen
             </h1>
             <p className="text-[12px] text-muted-foreground">
-              Dokument # {documentId} • {documentData?.judul ?? "-"}
+              Dokumen #{documentId} • {documentData?.judul ?? "-"}
             </p>
           </div>
         </div>
@@ -555,7 +568,7 @@ export default function DocumentDetailPage({
                           : "bg-muted/50 text-muted-foreground border border-muted/30"
                       }`}
                     >
-                      <Clock className="w-3 h-3" />
+                      <CalendarIcon className="w-3 h-3" />
                       {documentData?.frontmatter?.tanggal ?? "Tanggal Belum Diisi"}
                     </span>
                     <span
@@ -565,7 +578,7 @@ export default function DocumentDetailPage({
                           : "bg-muted/50 text-muted-foreground border border-muted/30"
                       }`}
                     >
-                      <Building2Icon />
+                      <Building2Icon className="w-3 h-3" />
                       {documentData?.unit ?? "-"}
                     </span>
                   </div>
@@ -706,12 +719,6 @@ export default function DocumentDetailPage({
                       <FileText className="w-3.5 h-3.5" />
                       Isi Dokumen Sumber (.md)
                     </h3>
-                    <button
-                      className="p-1.5 rounded text-muted-foreground hover:text-primary hover:bg-accent transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
-                      title="Salin isi dokumen"
-                    >
-                      <FileText className="w-4 h-4" />
-                    </button>
                   </div>
                   <div className="p-5 md:p-7 lg:p-8">
                     <ReactMarkdown
@@ -851,59 +858,62 @@ export default function DocumentDetailPage({
                     </button>
                   </div>
                   <div className="space-y-3">
-                    {formKeputusan.map((item, idx) => (
-                      <div
-                        key={item.id}
-                        className={`flex flex-col sm:flex-row sm:items-center gap-3 p-3 rounded-lg border ${
-                          (item.confidence !== undefined && item.confidence < 0.6)
-                            ? "border-amber-200 bg-amber-50 dark:bg-amber-900/20"
-                            : "border-border bg-card"
-                        }`}
-                      >
-                        <div className="flex-1">
-                          <textarea
-                            value={item.text}
-                            onChange={(e) => {
-                              const next = [...formKeputusan];
-                              next[idx].text = e.target.value;
-                              setFormKeputusan(next);
-                            }}
-                            rows={1}
-                            className="w-full text-sm text-foreground bg-transparent border-none focus:ring-0 resize-none"
-                            placeholder="Masukkan keputusan..."
-                          />
-                          <div className="flex items-center gap-3 mt-2">
-                            <input
-                              value={item.source_ref ?? ""}
+                    {formKeputusan.map((item, idx) => {
+                      const isLowConfidence =
+                        item.confidence !== undefined && item.confidence < 0.6;
+                      return (
+                        <div
+                          key={item.id}
+                          className={`flex flex-col sm:flex-row sm:items-center gap-3 p-3 rounded-lg border ${
+                            isLowConfidence
+                              ? "border-amber-200 bg-amber-50 dark:bg-amber-900/20"
+                              : "border-border bg-card"
+                          }`}
+                        >
+                          <div className="flex-1">
+                            <textarea
+                              value={item.text}
                               onChange={(e) => {
                                 const next = [...formKeputusan];
-                                next[idx].source_ref = e.target.value;
+                                next[idx].text = e.target.value;
                                 setFormKeputusan(next);
                               }}
-                              className="w-1/3 text-xs border border-input rounded px-2 py-1 bg-input focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
-                              placeholder="Rujukan baris (contoh: Baris 12)"
+                              rows={1}
+                              className="w-full text-sm text-foreground bg-transparent border-none focus:ring-0 resize-none"
+                              placeholder="Masukkan keputusan..."
                             />
-                            <span className="w-1/3 text-xs text-muted-foreground">
-                              {item.confidence !== undefined
-                                ? `Kepercayaan: ${(item.confidence * 100).toFixed(0)}%`
-                                : "Kepercayaan: -"}
-                            </span>
-                            {(item.confidence !== undefined &&
-                              item.confidence < 0.6) && (
-                              <span className="flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 text-[10px] font-bold border border-amber-200">
-                                Perlu ditinjau
+                            <div className="flex items-center gap-3 mt-2">
+                              <input
+                                value={item.source_ref ?? ""}
+                                onChange={(e) => {
+                                  const next = [...formKeputusan];
+                                  next[idx].source_ref = e.target.value;
+                                  setFormKeputusan(next);
+                                }}
+                                className="w-1/3 text-xs border border-input rounded px-2 py-1 bg-input focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                                placeholder="Rujukan baris (contoh: Baris 12)"
+                              />
+                              <span className="w-1/3 text-xs text-muted-foreground">
+                                {item.confidence !== undefined
+                                  ? `Kepercayaan: ${(item.confidence * 100).toFixed(0)}%`
+                                  : "Kepercayaan: -"}
                               </span>
-                            )}
+                              {isLowConfidence && (
+                                <span className="flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 text-[10px] font-bold border border-amber-200">
+                                  Perlu ditinjau
+                                </span>
+                              )}
+                            </div>
                           </div>
+                          <button
+                            onClick={() => removeKeputusan(idx)}
+                            className="p-1.5 rounded text-muted-foreground hover:text-red-600 dark:hover:text-red-400 transition-colors cursor-pointer"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
                         </div>
-                        <button
-                          onClick={() => removeKeputusan(idx)}
-                          className="p-1.5 rounded text-muted-foreground hover:text-red-600 dark:hover:text-red-400 transition-colors cursor-pointer"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                   {formKeputusan.length === 0 && (
                     <p className="text-xs text-muted-foreground italic text-center py-4">
@@ -1116,13 +1126,6 @@ export default function DocumentDetailPage({
                       <Save className="w-4 h-4" />
                     )}
                     <span>Simpan Perubahan</span>
-                  </button>
-                  <button
-                    onClick={() => {}}
-                    className="flex items-center gap-1 px-3 py-3 rounded-xl text-muted-foreground hover:text-primary hover:bg-accent transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
-                  >
-                    <ThumbsUp className="w-4 h-4" />
-                    <span className="hidden sm:inline">Berikan Feedback</span>
                   </button>
                 </div>
 

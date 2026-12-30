@@ -4,6 +4,8 @@ import "./globals.css";
 import { ThemeProvider } from "@/app/components/ThemeProvider";
 import { ToastProvider } from "@/app/components/Toast";
 import { AuthProvider } from "@/app/components/AuthProvider";
+import { AppShell } from "@/app/components/AppShell";
+import { ToastContainer } from "@/app/components/Toast";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -24,7 +26,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className="h-full antialiased"
     >
       <head>
         {/* Skrip inisialisasi tema berjalan SEBELUM React hydrasi untuk mencegah flashing/flicker saat reload */}
@@ -51,7 +53,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <ThemeProvider>
           <ToastProvider>
-            <AuthProvider>{children}</AuthProvider>
+            <AuthProvider>
+              <AppShell>{children}</AppShell>
+            </AuthProvider>
+            <ToastContainer />
           </ToastProvider>
         </ThemeProvider>
       </body>

@@ -35,26 +35,26 @@
 }
 
 .dark {
-  /* Slate/navy gelap — hindari #000000 agar kontras tetap nyaman dibaca */
-  --background: #0f172a;
-  --foreground: #f8fafc;
-  --card: #1e293b;
-  --card-foreground: #f8fafc;
-  --surface: #1e293b;
-  --surface-foreground: #f8fafc;
+  /* Navy gelap solid — hindari #000000 agar kontras tetap nyaman dibaca */
+  --background: #06101E;
+  --foreground: #E2E8F0;
+  --card: #0B192C;
+  --card-foreground: #E2E8F0;
+  --surface: #0B192C;
+  --surface-foreground: #E2E8F0;
   --primary: #0284c7;
   --primary-foreground: #ffffff;
   --primary-light: #0ea5e9;
-  --secondary: #334155;
-  --secondary-foreground: #f8fafc;
-  --muted: #334155;
+  --secondary: #1E293B;
+  --secondary-foreground: #E2E8F0;
+  --muted: #1E293B;
   --muted-foreground: #94a3b8;
   --accent: #0284c7;
   --accent-foreground: #ffffff;
   --destructive: #ef4444;
   --destructive-foreground: #ffffff;
-  --border: #334155;
-  --input: #334155;
+  --border: #1E293B;
+  --input: #1E293B;
   --ring: #0284c7;
 
   /* Status warna dark mode */
