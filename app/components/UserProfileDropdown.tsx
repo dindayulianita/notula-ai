@@ -2,11 +2,10 @@
 
 import React, { useEffect, useState, type FormEvent } from "react";
 import {
-  Building2,
   ChevronDown,
   LogOut,
-  PencilLine,
   Save,
+  Settings,
   User,
   X,
 } from "lucide-react";
@@ -36,6 +35,7 @@ export function UserProfileDropdown({ className }: UserProfileDropdownProps) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const [isAccountSettings, setIsAccountSettings] = useState(false);
   const [profileName, setProfileName] = useState("");
   const [profileEmail, setProfileEmail] = useState("");
   const [profileUnit, setProfileUnit] = useState("");
@@ -58,16 +58,20 @@ export function UserProfileDropdown({ className }: UserProfileDropdownProps) {
     };
   }, [dropdownOpen, profileOpen]);
 
-  const handleOpenProfile = () => {
+  const openAccountDialog = (accountSettings: boolean) => {
     if (!user) return;
     setProfileName(user.name);
     setProfileEmail(user.email);
     setProfileUnit(user.unit);
     setProfileError("");
-    setIsEditingProfile(true);
+    setIsEditingProfile(accountSettings);
+    setIsAccountSettings(accountSettings);
     setDropdownOpen(false);
     setProfileOpen(true);
   };
+
+  const handleOpenProfile = () => openAccountDialog(false);
+  const handleOpenAccountSettings = () => openAccountDialog(true);
 
   const handleCancelProfileEdit = () => {
     if (user) {
@@ -77,6 +81,9 @@ export function UserProfileDropdown({ className }: UserProfileDropdownProps) {
     }
     setProfileError("");
     setIsEditingProfile(false);
+    if (isAccountSettings) {
+      setProfileOpen(false);
+    }
   };
 
   const handleProfileSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -106,12 +113,23 @@ export function UserProfileDropdown({ className }: UserProfileDropdownProps) {
       setProfileError("");
       showToast({
         type: "success",
-        title: "Profil diperbarui",
-        message: "Perubahan profil berhasil disimpan.",
+        title: isAccountSettings
+          ? "Pengaturan akun diperbarui"
+          : "Profil diperbarui",
+        message: isAccountSettings
+          ? "Perubahan pengaturan akun berhasil disimpan."
+          : "Perubahan profil berhasil disimpan.",
         duration: 3000,
       });
+      if (isAccountSettings) {
+        setProfileOpen(false);
+      }
     } catch {
-      setProfileError("Profil gagal disimpan. Silakan coba lagi.");
+      setProfileError(
+        isAccountSettings
+          ? "Pengaturan akun gagal disimpan. Silakan coba lagi."
+          : "Profil gagal disimpan. Silakan coba lagi."
+      );
     }
   };
 
@@ -229,18 +247,10 @@ export function UserProfileDropdown({ className }: UserProfileDropdownProps) {
 
           {/* Menu Item: Pengaturan */}
           <button
-            onClick={() => {
-              setDropdownOpen(false);
-              showToast({
-                type: "info",
-                title: "Pengaturan",
-                message: "Halaman pengaturan akan segera tersedia.",
-                duration: 2500,
-              });
-            }}
+            onClick={handleOpenAccountSettings}
             className="flex items-center gap-3 w-full px-4 py-3 text-sm text-foreground hover:bg-accent hover:text-accent-foreground transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-95"
           >
-            <Building2 className="w-4 h-4 text-muted-foreground" />
+            <Settings className="w-4 h-4 text-muted-foreground" />
             <span>Pengaturan Akun</span>
           </button>
 
@@ -279,10 +289,18 @@ export function UserProfileDropdown({ className }: UserProfileDropdownProps) {
                     id="profile-dialog-title"
                     className="text-xl font-bold"
                   >
-                    Profil Saya
+                    {isAccountSettings
+                      ? "Pengaturan Akun"
+                      : isEditingProfile
+                        ? "Edit Profil"
+                        : "Profil Saya"}
                   </h2>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    Informasi akun yang sedang digunakan.
+                    {isAccountSettings
+                      ? "Perbarui informasi akun yang sedang digunakan."
+                      : isEditingProfile
+                        ? "Perbarui informasi profil Anda."
+                        : "Informasi akun yang sedang digunakan."}
                   </p>
                 </div>
               </div>
@@ -290,7 +308,9 @@ export function UserProfileDropdown({ className }: UserProfileDropdownProps) {
                 type="button"
                 autoFocus
                 onClick={() => setProfileOpen(false)}
-                aria-label="Tutup profil"
+                aria-label={
+                  isAccountSettings ? "Tutup pengaturan akun" : "Tutup profil"
+                }
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
@@ -419,21 +439,13 @@ export function UserProfileDropdown({ className }: UserProfileDropdownProps) {
                     </div>
                   </div>
                 </dl>
-                <div className="mt-6 flex justify-end gap-3">
+                <div className="mt-6 flex justify-end">
                   <button
                     type="button"
                     onClick={() => setProfileOpen(false)}
                     className="rounded-lg px-4 py-2 text-sm font-medium text-foreground transition hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     Tutup
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsEditingProfile(true)}
-                    className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                  >
-                    <PencilLine className="h-4 w-4" aria-hidden="true" />
-                    Edit Profil
                   </button>
                 </div>
               </>

@@ -30,7 +30,7 @@ export function EmptyState({
       className={`flex flex-col items-center justify-center text-center p-8 md:p-12 gap-4 ${className || ""}`}
     >
       <div
-        className="w-24 h-24 rounded-2xl bg-accent flex items-center justify-center mb-2 transition-colors duration-200"
+        className="w-24 h-24 rounded-2xl bg-background flex items-center justify-center mb-2 transition-colors duration-200"
       >
         {icon}
       </div>

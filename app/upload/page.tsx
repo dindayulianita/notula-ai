@@ -464,7 +464,7 @@ Rapat koordinasi teknis divisi IT untuk membahas integrasi sistem dan evaluasi k
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground font-sans">
       {/* ================= HEADER HALAMAN ================= */}
-      <header className="sticky top-0 z-40 h-[72px] bg-surface border-b border-border px-4 md:px-6 flex items-center justify-between transition-colors duration-200">
+      <header className="sticky top-[72px] z-30 h-[72px] bg-surface border-b border-border px-4 md:px-6 flex items-center justify-between transition-colors duration-200">
         <div className="flex items-center gap-4">
           <button
             onClick={() => router.push("/")}
